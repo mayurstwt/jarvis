@@ -1,0 +1,83 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  password      String
+  wallet        Wallet?
+  orders        Order[]
+  holdings      Holding[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Wallet {
+  id        String   @id @default(cuid())
+  balance   Decimal  @default(100000.00)
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id])
+  transactions Transaction[]
+  updatedAt DateTime @updatedAt
+}
+
+model Transaction {
+  id        String   @id @default(cuid())
+  amount    Decimal
+  type      TransactionType
+  walletId  String
+  wallet    Wallet   @relation(fields: [walletId], references: [id])
+  description String?
+  createdAt DateTime @default(now())
+}
+
+enum TransactionType {
+  DEPOSIT
+  WITHDRAWAL
+  TRADE_BUY
+  TRADE_SELL
+}
+
+model Order {
+  id            String      @id @default(cuid())
+  symbol        String
+  quantity      Int
+  price         Decimal
+  type          OrderType
+  status        OrderStatus @default(PENDING)
+  userId        String
+  user          User        @relation(fields: [userId], references: [id])
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+enum OrderType {
+  BUY
+  SELL
+}
+
+enum OrderStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+  FAILED
+}
+
+model Holding {
+  id            String   @id @default(cuid())
+  symbol        String
+  quantity      Int
+  averagePrice  Decimal
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  updatedAt     DateTime @updatedAt
+
+  @@unique([userId, symbol])
+}
